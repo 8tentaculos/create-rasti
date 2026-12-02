@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-02
+
 ### Added
 
 - `--ts` (alias `--typescript`) and a language prompt: the app is written in TypeScript, with a strict `tsconfig.json`, `npm run typecheck`, and a type check before `npm run build`. Components are `Component` subclasses; the router, `cn`, icons and the Node server stay JavaScript and are checked through `checkJs`.
@@ -66,6 +68,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Conditional template engine with `{{#if}}` / `{{#elif}}` / `{{#else}}` / `{{#endif}}`.
 - Convention-based styled template resolution (`-tailwind`, `-cssfun` variants).
 
-[unreleased]: https://github.com/8tentaculos/create-rasti/compare/v0.0.2...HEAD
+[unreleased]: https://github.com/8tentaculos/create-rasti/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/8tentaculos/create-rasti/compare/v0.0.2...v0.1.0
 [0.0.2]: https://github.com/8tentaculos/create-rasti/compare/v0.0.1...v0.0.2
 [0.0.1]: https://github.com/8tentaculos/create-rasti/releases/tag/v0.0.1
