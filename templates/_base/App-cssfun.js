@@ -3,8 +3,7 @@ import { css } from 'cssfun';
 import Header from './components/Header.js';
 import Home from './components/Home.js';
 {{#if ROUTER}}
-import About from './components/About.js';
-import { createAppRouter } from './router-setup.js';
+import { About } from './router-setup.js';
 {{#endif}}
 
 const { classes } = css({
@@ -39,50 +38,64 @@ const { classes } = css({
 /**
  * @typedef {Object} AppState
  * @property {number} count
-{{#if ROUTER}}
- * @property {import('./router-setup.js').Location | null} location
-{{#endif}}
  */
+{{#if ROUTER}}
 
-/** Root application component with CSS-in-JS global styles.
- * @type {typeof import('rasti').Component<{}, AppState>}
+/**
+ * Options `App` is created with, along with the `model` from `route`. Rasti keeps the ones it doesn't reserve as props.
+ * @typedef {Object} AppProps
+ * @property {import('./lib/router.js').Router} router - Router that updates the model, bound to links and history once hydrated.
  */
-const App = Component.create`
-    <div class="${classes.root}">
-        <${Header} />
-{{#if ROUTER}}
-        ${({ state, partial }) => state.location?.test('/') ?
-            partial`<${Home} count="${({ state }) => state.count}" handleIncrement="${({ state }) => () => { state.count++; }}" />` :
-            partial`<${About} />`}
-{{#else}}
-        <${Home} count="${({ state }) => state.count}" handleIncrement="${({ state }) => () => { state.count++; }}" />
 {{#endif}}
-    </div>
+
+/**
+ * Root application component with the global styles. Owns the state and passes values and callbacks down as props.
 {{#if ROUTER}}
-`.extend({
-    /**
-     * @param {Object} [options]
-     * @param {string} [options.url] - Initial URL for server-side routing.
-     */
-    onCreate(options = {}) {
-        this.state = new Model({ location : null, count : 0 });
-        this.router = createAppRouter(this.state);
-        const url = options.url ?? (typeof window !== 'undefined' ? window.location.pathname + window.location.search : '/');
-        this.router.navigate(url, { addToHistory : false });
-    },
-    onHydrate() {
-        this.destroyQueue.push(
-            this.router.delegateNavigation(this.el),
-            this.router.bindHistory()
-        );
-    }
-});
+ * Renders the page at `model.location`, which `route` in `router-setup.js` sets.
+ * @extends {Component<AppProps, AppState, import('./router-setup.js').RouteState>}
 {{#else}}
-`.extend({
-    onCreate(options = {}) {
+ * @extends {Component<{}, AppState>}
+{{#endif}}
+ */
+class App extends Component {
+    onCreate() {
         this.state = new Model({ count : 0 });
     }
-});
+{{#if ROUTER}}
+
+    onHydrate() {
+        const { router } = this.props;
+        this.destroyQueue.push(
+            router.delegateNavigation(this.el),
+            router.bindHistory()
+        );
+    }
 {{#endif}}
+
+    /** Created once per instance, so `Home` doesn't re-render for a new callback on every render. */
+    handleIncrement = () => {
+        this.state.count++;
+    };
+
+    template() {
+{{#if ROUTER}}
+        // `location` is null for a URL no route matches: no page renders.
+        const { location } = this.model;
+
+{{#endif}}
+        return this.html`
+            <div class="${classes.root}">
+                <${Header} />
+{{#if ROUTER}}
+                ${location?.test('/') ?
+                    this.html`<${Home} count="${this.state.count}" handleIncrement=${this.handleIncrement} />` :
+                    location && this.html`<${About.Component} />`}
+{{#else}}
+                <${Home} count="${this.state.count}" handleIncrement=${this.handleIncrement} />
+{{#endif}}
+            </div>
+        `;
+    }
+}
 
 export default App;

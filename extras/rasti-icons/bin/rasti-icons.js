@@ -26,7 +26,7 @@ Usage:
 
 Options:
   --preset <name>    Built-in preset (see below)
-  --source <url>     GitHub API URL for a directory listing of SVG files
+  --source <url>     GitHub contents API URL of a directory of SVG files (optional ?ref=)
   --license <url>    Raw URL for the license file (optional)
   --output <dir>     Output directory (default: ./icons/<preset> or ./icons)
 

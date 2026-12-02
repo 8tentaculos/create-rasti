@@ -7,9 +7,9 @@ This tool is used by `create-rasti --icons`, and it can also run directly when a
 ## With create-rasti
 
 ```bash
-npm create rasti my-app --icons
-npm create rasti my-app --icons pixelarticons
-npm create rasti my-app --icons heroicons-outline,heroicons-solid
+npm create rasti my-app -- --icons
+npm create rasti my-app -- --icons pixelarticons
+npm create rasti my-app -- --icons heroicons-outline,heroicons-solid
 ```
 
 The default preset is `heroicons-outline`. A single preset writes components to `src/icons/`; multiple presets write each set to `src/icons/<preset>/`.
@@ -38,21 +38,31 @@ node bin/rasti-icons.js \
   --output ./icons
 ```
 
-`--source` must be a GitHub API directory listing URL that returns a JSON array of file objects with `download_url`. `--license` is optional. Custom source output defaults to `./icons`.
+`--source` must be a GitHub contents API URL of the directory (`https://api.github.com/repos/<owner>/<repo>/contents/<path>`), with an optional `?ref=<branch|tag|sha>` (default `HEAD`). The directory is listed with the Git Trees API, so sets past the contents API's 1000-entry limit come complete, and the SVG files are downloaded from `raw.githubusercontent.com`. `--license` is optional. Custom source output defaults to `./icons`.
 
 ## Generated components
 
-Each SVG file becomes a Rasti component. The generated component accepts optional `props.className`, `props.width`, and `props.height`. If width or height is not provided, the original SVG dimensions are used.
+Each SVG file becomes a Rasti component. All props are optional:
+
+| Prop | Description |
+|---|---|
+| `className` | Class of the `<svg>` element. Without it, no `class` attribute is written. |
+| `size` | Width and height. Defaults to the original SVG dimensions. |
+| `width`, `height` | Override `size` for one dimension. |
+| `label` | Accessible name: renders `role="img"` and `aria-label`. Without it the icon is decorative and gets `aria-hidden="true"`. |
 
 ```javascript
+import { Component } from 'rasti';
 import Heart from './icons/Heart.js';
 
-// Mount with default size.
-Heart.mount({}, container);
+// In a template — decorative, at the original size.
+const Liked = Component.create`<p><${Heart} className="icon" /> Liked</p>`;
 
-// Mount with custom class and size.
-Heart.mount({ className : 'icon icon-red', width : '32', height : '32' }, container);
+// Standalone — custom size, with an accessible name.
+Heart.mount({ size : 32, label : 'Favorite' }, container);
 ```
+
+Icons follow the text color: hardcoded black fills and strokes are turned into `currentColor`. The generator also drops what an inline icon doesn't need — XML prolog, comments, `title`, `desc`, namespace declarations and unreferenced ids.
 
 Icon filenames are converted from `kebab-case.svg` to `PascalCase.js`.
 

@@ -14,8 +14,10 @@ npm create rasti my-app # SPA, non-interactive
 Create a server-rendered project with routing and Tailwind:
 
 ```bash
-npm create rasti my-app --ssr --router --tailwind
+npm create rasti my-app -- --ssr --router --tailwind
 ```
+
+npm needs the `--` to pass the options on to create-rasti; without it they are dropped silently. `npx create-rasti`, `pnpm create rasti` and `yarn create rasti` take them directly.
 
 ## Templates
 
@@ -34,11 +36,19 @@ Styling options are mutually exclusive:
 
 Without either flag, the generated project uses plain CSS.
 
+## TypeScript
+
+**`--ts`** (or `--typescript`) writes the app in TypeScript, with every template and styling option:
+
+- The sources in `src/` are `.ts`, with components written as `Component` subclasses, the form Rasti types best.
+- `tsconfig.json` is strict, and Vite strips the types. `npm run typecheck` runs `tsc`, and so does `npm run build` before building.
+- The router, `cn` and icon components stay JavaScript typed with JSDoc, and so does the Express server in SSR projects. `tsc` checks them too (`checkJs`).
+
 ## Extras
 
 ### `--router`
 
-Adds a small universal router built on [path-to-regexp](https://github.com/pillarjs/path-to-regexp). It is copied into the generated project as `src/lib/router.js`, then wired through `src/router-setup.js`, example pages, and an App shell with navigation.
+Adds a small universal router built on [path-to-regexp](https://github.com/pillarjs/path-to-regexp). It is copied into the generated project as `src/lib/router.js`, then wired through `src/router-setup.js`, example pages, and an App shell with navigation. The project routes before mounting `App`, so a route can load its page as a chunk of its own: the example `About` page is code-split, and the hydrating client waits for it before rendering. The server loads every code-split page before its first render, so each response renders the same way whatever pages earlier requests loaded (with CSSFUN, every page embeds the style sheets of all of them).
 
 The router is intentionally narrow: route matching, URL creation, browser history, and delegated `a[data-router]` links. It works with SPA, SSR, and Static templates.
 
@@ -47,9 +57,17 @@ The router is intentionally narrow: route matching, URL creation, browser histor
 Generates one Rasti component per SVG icon under `src/icons/`:
 
 ```js
+import { Component } from 'rasti';
 import Heart from './icons/Heart.js';
-// <Heart className="..." width={24} height={24} />
+
+const LikeButton = Component.create`
+    <button>
+        <${Heart} className="icon" size="20" label="Like" />
+    </button>
+`;
 ```
+
+Icons are decorative (`aria-hidden`) unless they get a `label`. See [rasti-icons](extras/rasti-icons/README.md) for all props.
 
 A single preset writes components directly to `src/icons/`. Multiple presets write each set under `src/icons/<preset>/`.
 
@@ -63,7 +81,9 @@ A single preset writes components directly to `src/icons/`. Multiple presets wri
 
 SVGs are downloaded from GitHub when the project is generated, so this option requires an internet connection.
 
-The CLI writes an `AGENTS.md` to the generated project root with project-specific context (stack, commands, architecture, conventions). It also tries to fetch Rasti's `AGENTS.md` as `AGENTS-RASTI.md`; if that request fails, project generation continues without it.
+## Agents
+
+The CLI writes an `AGENTS.md` to the generated project root with project-specific context (stack, commands, architecture, conventions). It also installs the [Agent Skills](https://agentskills.io) that ship with the libraries the project uses — `rasti` always, `cssfun` with `--cssfun` — in `.agents/skills/`, linked from `.claude/skills/`. The skills come from the CLI's own copy of each package, on the same version range the project depends on, so no network is needed.
 
 ## Flags
 
@@ -75,6 +95,7 @@ The CLI writes an `AGENTS.md` to the generated project root with project-specifi
 | `--cssfun` | Add CSSFUN |
 | `--router` | Add micro-router |
 | `--icons [preset[,preset]]` | Add rasti-icons (default preset: `heroicons-outline`) |
+| `--ts` | Write the app in TypeScript (alias: `--typescript`) |
 | `--help` | Show help |
 
 `--ssr`/`--static` and `--tailwind`/`--cssfun` are mutually exclusive.

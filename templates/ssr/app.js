@@ -10,7 +10,7 @@ const templateHtml = isProduction
 
 const app = express();
 
-/** @type {object|undefined} Vite dev server instance */
+/** @type {import('vite').ViteDevServer|undefined} Vite dev server instance */
 let vite;
 if (!isProduction) {
     const { createServer } = await import('vite');
@@ -33,15 +33,17 @@ app.use('*all', async (req, res) => {
 
         /** @type {string} */
         let template;
-        /** @type {Function} Server render function */
+        /** @type {typeof import('./src/entry-server.js').render} */
         let render;
-        if (!isProduction) {
+        if (vite) {
             template = await fs.readFile('./index.html', 'utf-8');
             template = await vite.transformIndexHtml(url, template);
-            render = (await vite.ssrLoadModule('/src/entry-server.js')).render;
+            render = (await vite.ssrLoadModule('/src/entry-server.{{SRC_EXT}}')).render;
         } else {
             template = templateHtml;
-            render = (await import('./dist/server/entry-server.js')).render;
+            // Built by `vite build --ssr`. A path in a variable keeps `tsc` from type-checking the bundle.
+            const serverEntry = './dist/server/entry-server.js';
+            render = (await import(serverEntry)).render;
         }
 
         const rendered = await render(url);
@@ -53,18 +55,17 @@ app.use('*all', async (req, res) => {
         if (rendered.bodyClassName) {
             html = html.replace('<body>', '<body class="' + rendered.bodyClassName + '">');
         }
-        if (rendered.dataColorScheme) {
-            html = html.replace('<html', '<html data-color-scheme="' + rendered.dataColorScheme + '"');
-        }
         if (rendered.title) {
             html = html.replace(/<title>[\s\S]*?<\/title>/, '<title>' + rendered.title + '</title>');
         }
 
-        res.status(200).set({ 'Content-Type' : 'text/html' }).send(html);
-    } catch (e) {
+        res.status(rendered.status ?? 200).set({ 'Content-Type' : 'text/html' }).send(html);
+    } catch (error) {
+        const e = /** @type {Error} */ (error);
         vite?.ssrFixStacktrace(e);
-        console.log(e.stack);
-        res.status(500).end(e.stack);
+        console.error(e.stack);
+        // The stack helps in development but would expose server internals in production.
+        res.status(500).end(isProduction ? 'Internal Server Error' : e.stack);
     }
 });
 
