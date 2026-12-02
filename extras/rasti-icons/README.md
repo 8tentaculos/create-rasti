@@ -7,9 +7,9 @@ This tool is used by `create-rasti --icons`, and it can also run directly when a
 ## With create-rasti
 
 ```bash
-npm create rasti my-app --icons
-npm create rasti my-app --icons pixelarticons
-npm create rasti my-app --icons heroicons-outline,heroicons-solid
+npm create rasti my-app -- --icons
+npm create rasti my-app -- --icons pixelarticons
+npm create rasti my-app -- --icons heroicons-outline,heroicons-solid
 ```
 
 The default preset is `heroicons-outline`. A single preset writes components to `src/icons/`; multiple presets write each set to `src/icons/<preset>/`.

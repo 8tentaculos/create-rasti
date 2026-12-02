@@ -14,8 +14,10 @@ npm create rasti my-app # SPA, non-interactive
 Create a server-rendered project with routing and Tailwind:
 
 ```bash
-npm create rasti my-app --ssr --router --tailwind
+npm create rasti my-app -- --ssr --router --tailwind
 ```
+
+npm needs the `--` to pass the options on to create-rasti; without it they are dropped silently. `npx create-rasti`, `pnpm create rasti` and `yarn create rasti` take them directly.
 
 ## Templates
 
