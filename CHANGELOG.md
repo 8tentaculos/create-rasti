@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Generated projects get the Agent Skills shipped with `rasti` (always) and `cssfun` (with `--cssfun`) in `.agents/skills/`, linked from `.claude/skills/`. They are copied from the CLI's own dependencies, so no network is needed.
 - Icon components take `size` (both dimensions) and `label` (accessible name; without it the icon is `aria-hidden`). Their props are typed inside the component and for its callers, and a declaration build writes each icon as `typeof Component<IconProps>`.
 - Router projects route before mounting: the entries await `route(url)` before rendering or hydrating, so a route can load its page as a chunk of its own. The example `About` page is code-split, and the server loads every code-split page before its first render (`loadPages()`), so each response renders the same way, CSSFUN style sheets included, whatever pages earlier requests loaded.
+- SSR and Static router projects answer a URL no route matches with a 404 status: `render` returns `status`, which `app.js` sends.
 - micro-router: actions get `{ signal }`, aborted when a newer navigation replaces theirs; the scroll waits for the action and goes to the URL hash; a rejected action falls back to a full page load.
 
 ### Changed

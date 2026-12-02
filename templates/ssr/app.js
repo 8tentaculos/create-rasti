@@ -59,7 +59,7 @@ app.use('*all', async (req, res) => {
             html = html.replace(/<title>[\s\S]*?<\/title>/, '<title>' + rendered.title + '</title>');
         }
 
-        res.status(200).set({ 'Content-Type' : 'text/html' }).send(html);
+        res.status(rendered.status ?? 200).set({ 'Content-Type' : 'text/html' }).send(html);
     } catch (error) {
         const e = /** @type {Error} */ (error);
         vite?.ssrFixStacktrace(e);

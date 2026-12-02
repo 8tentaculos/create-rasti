@@ -8530,7 +8530,7 @@ app.use('*all', async (req, res) => {
             html = html.replace(/<title>[\\s\\S]*?<\\/title>/, '<title>' + rendered.title + '</title>');
         }
 
-        res.status(200).set({ 'Content-Type' : 'text/html' }).send(html);
+        res.status(rendered.status ?? 200).set({ 'Content-Type' : 'text/html' }).send(html);
     } catch (error) {
         const e = /** @type {Error} */ (error);
         vite?.ssrFixStacktrace(e);
@@ -8905,6 +8905,8 @@ export interface RenderResult {
     head?: string;
     title?: string;
     bodyClassName?: string;
+    /** HTTP status of the response, 200 when left out. */
+    status?: number;
 }
 
 /**
@@ -9191,7 +9193,7 @@ app.use('*all', async (req, res) => {
             html = html.replace(/<title>[\\s\\S]*?<\\/title>/, '<title>' + rendered.title + '</title>');
         }
 
-        res.status(200).set({ 'Content-Type' : 'text/html' }).send(html);
+        res.status(rendered.status ?? 200).set({ 'Content-Type' : 'text/html' }).send(html);
     } catch (error) {
         const e = /** @type {Error} */ (error);
         vite?.ssrFixStacktrace(e);
@@ -9549,7 +9551,7 @@ import { StyleSheet } from 'cssfun';
  * Server-side render function.
  * Returns the pieces \`app.js\` injects into the \`index.html\` template.
  * @param {string} _url - Request URL
- * @returns {{ html: string, head?: string, title?: string, bodyClassName?: string }}
+ * @returns {{ html: string, head?: string, title?: string, bodyClassName?: string, status?: number }}
  */
 export function render(_url) {
     // Hydration matches elements by uid, so every request numbers them from the start.
@@ -9733,7 +9735,7 @@ npm run typecheck  # type-check with tsc (also run by build)
 Presentational components live in \`src/components/\` and are also \`Component\` subclasses, the form that types best: \`Component<Props, State>\` types \`this.props\` and \`this.state\`.
 \`src/entry-server.ts\` renders \`App\` to HTML for each request and \`src/entry-client.ts\` hydrates it in the browser; \`app.js\` is the Express server that joins them.
 Theming uses \`src/theme.js\` (light/dark via \`data-color-scheme\` on \`<html>\`; CSS variables prefixed \`--fun-*\`).
-Routing is handled by \`src/router-setup.ts\`: \`route(url)\` creates the model \`App\` renders and the router that sets its \`location\`, and the entry files await it before mounting. Rendering is synchronous, so a page kept in a chunk of its own (\`lazy(() => import(...))\`, like \`About\`) is loaded by its route action before the model changes. The server loads every page \`lazy\` created before its first render (\`loadPages\`), so a new lazy page needs no other change. Client-side links use the \`data-router\` attribute.
+Routing is handled by \`src/router-setup.ts\`: \`route(url)\` creates the model \`App\` renders and the router that sets its \`location\`, and the entry files await it before mounting. Rendering is synchronous, so a page kept in a chunk of its own (\`lazy(() => import(...))\`, like \`About\`) is loaded by its route action before the model changes. The server loads every page \`lazy\` created before its first render (\`loadPages\`), so a new lazy page needs no other change. A URL no route matches leaves \`location\` null and gets a 404 response. Client-side links use the \`data-router\` attribute.
 
 ## Conventions
 
@@ -9816,7 +9818,7 @@ app.use('*all', async (req, res) => {
             html = html.replace(/<title>[\\s\\S]*?<\\/title>/, '<title>' + rendered.title + '</title>');
         }
 
-        res.status(200).set({ 'Content-Type' : 'text/html' }).send(html);
+        res.status(rendered.status ?? 200).set({ 'Content-Type' : 'text/html' }).send(html);
     } catch (error) {
         const e = /** @type {Error} */ (error);
         vite?.ssrFixStacktrace(e);
@@ -10280,6 +10282,8 @@ export interface RenderResult {
     head?: string;
     title?: string;
     bodyClassName?: string;
+    /** HTTP status of the response, 200 when left out. */
+    status?: number;
 }
 
 /**
@@ -10305,11 +10309,13 @@ export async function render(url: string): Promise<RenderResult> {
     // Hydration matches elements by uid, so every request numbers them from the start.
     Component.resetUid();
     const html = new App({ model, router }).toString();
+    // \`location\` is null for a URL no route matches.
+    const status = model.location ? 200 : 404;
     const options = { url };
     // The client hydrates with the same options.
     const script = \`<script>window.__APP_OPTIONS__=\${serializeOptions(options)}</script>\`;
     // <style> tags for every style sheet the app modules registered on import, theme and every page included.
-    return { html, head : StyleSheet.toString() + script, title : getTitleForUrl(url), bodyClassName : theme.classes.root };
+    return { html, head : StyleSheet.toString() + script, title : getTitleForUrl(url), bodyClassName : theme.classes.root, status };
 }
 ",
   "src/lib/cn.js": "/**
@@ -10968,7 +10974,7 @@ npm run preview  # preview production build
 Presentational components live in \`src/components/\` and are written with \`Component.create\`.
 \`src/entry-server.js\` renders \`App\` to HTML for each request and \`src/entry-client.js\` hydrates it in the browser; \`app.js\` is the Express server that joins them.
 Theming uses \`src/theme.js\` (light/dark via \`data-color-scheme\` on \`<html>\`; CSS variables prefixed \`--fun-*\`).
-Routing is handled by \`src/router-setup.js\`: \`route(url)\` creates the model \`App\` renders and the router that sets its \`location\`, and the entry files await it before mounting. Rendering is synchronous, so a page kept in a chunk of its own (\`lazy(() => import(...))\`, like \`About\`) is loaded by its route action before the model changes. The server loads every page \`lazy\` created before its first render (\`loadPages\`), so a new lazy page needs no other change. Client-side links use the \`data-router\` attribute.
+Routing is handled by \`src/router-setup.js\`: \`route(url)\` creates the model \`App\` renders and the router that sets its \`location\`, and the entry files await it before mounting. Rendering is synchronous, so a page kept in a chunk of its own (\`lazy(() => import(...))\`, like \`About\`) is loaded by its route action before the model changes. The server loads every page \`lazy\` created before its first render (\`loadPages\`), so a new lazy page needs no other change. A URL no route matches leaves \`location\` null and gets a 404 response. Client-side links use the \`data-router\` attribute.
 
 ## Conventions
 
@@ -11048,7 +11054,7 @@ app.use('*all', async (req, res) => {
             html = html.replace(/<title>[\\s\\S]*?<\\/title>/, '<title>' + rendered.title + '</title>');
         }
 
-        res.status(200).set({ 'Content-Type' : 'text/html' }).send(html);
+        res.status(rendered.status ?? 200).set({ 'Content-Type' : 'text/html' }).send(html);
     } catch (error) {
         const e = /** @type {Error} */ (error);
         vite?.ssrFixStacktrace(e);
@@ -11499,7 +11505,7 @@ function serializeOptions(options) {
  * Server-side render function.
  * Returns the pieces \`app.js\` injects into the \`index.html\` template.
  * @param {string} url - Request URL
- * @returns {Promise<{ html: string, head?: string, title?: string, bodyClassName?: string }>}
+ * @returns {Promise<{ html: string, head?: string, title?: string, bodyClassName?: string, status?: number }>}
  */
 export async function render(url) {
     // Rendering is synchronous, so it waits for routing to set the page.
@@ -11507,11 +11513,13 @@ export async function render(url) {
     // Hydration matches elements by uid, so every request numbers them from the start.
     Component.resetUid();
     const html = new App({ model, router }).toString();
+    // \`location\` is null for a URL no route matches.
+    const status = model.location ? 200 : 404;
     const options = { url };
     // The client hydrates with the same options.
     const script = \`<script>window.__APP_OPTIONS__=\${serializeOptions(options)}</script>\`;
     // <style> tags for every style sheet the app modules registered on import, theme and every page included.
-    return { html, head : StyleSheet.toString() + script, title : getTitleForUrl(url), bodyClassName : theme.classes.root };
+    return { html, head : StyleSheet.toString() + script, title : getTitleForUrl(url), bodyClassName : theme.classes.root, status };
 }
 ",
   "src/lib/cn.js": "/**
@@ -12235,7 +12243,7 @@ app.use('*all', async (req, res) => {
             html = html.replace(/<title>[\\s\\S]*?<\\/title>/, '<title>' + rendered.title + '</title>');
         }
 
-        res.status(200).set({ 'Content-Type' : 'text/html' }).send(html);
+        res.status(rendered.status ?? 200).set({ 'Content-Type' : 'text/html' }).send(html);
     } catch (error) {
         const e = /** @type {Error} */ (error);
         vite?.ssrFixStacktrace(e);
@@ -12433,6 +12441,8 @@ export interface RenderResult {
     head?: string;
     title?: string;
     bodyClassName?: string;
+    /** HTTP status of the response, 200 when left out. */
+    status?: number;
 }
 
 /**
@@ -12821,7 +12831,7 @@ app.use('*all', async (req, res) => {
             html = html.replace(/<title>[\\s\\S]*?<\\/title>/, '<title>' + rendered.title + '</title>');
         }
 
-        res.status(200).set({ 'Content-Type' : 'text/html' }).send(html);
+        res.status(rendered.status ?? 200).set({ 'Content-Type' : 'text/html' }).send(html);
     } catch (error) {
         const e = /** @type {Error} */ (error);
         vite?.ssrFixStacktrace(e);
@@ -13002,7 +13012,7 @@ import App from './App.js';
  * Server-side render function.
  * Returns the pieces \`app.js\` injects into the \`index.html\` template.
  * @param {string} _url - Request URL
- * @returns {{ html: string, head?: string, title?: string, bodyClassName?: string }}
+ * @returns {{ html: string, head?: string, title?: string, bodyClassName?: string, status?: number }}
  */
 export function render(_url) {
     // Hydration matches elements by uid, so every request numbers them from the start.
@@ -13289,7 +13299,7 @@ npm run typecheck  # type-check with tsc (also run by build)
 \`App\` (\`src/App.ts\`) is the root component, written as a \`Component\` subclass: it owns \`this.state\` (a Rasti \`Model\`) and passes values and callbacks down as props. Mutating the state re-renders it.
 Presentational components live in \`src/components/\` and are also \`Component\` subclasses, the form that types best: \`Component<Props, State>\` types \`this.props\` and \`this.state\`.
 \`src/entry-server.ts\` renders \`App\` to HTML for each request and \`src/entry-client.ts\` hydrates it in the browser; \`app.js\` is the Express server that joins them.
-Routing is handled by \`src/router-setup.ts\`: \`route(url)\` creates the model \`App\` renders and the router that sets its \`location\`, and the entry files await it before mounting. Rendering is synchronous, so a page kept in a chunk of its own (\`lazy(() => import(...))\`, like \`About\`) is loaded by its route action before the model changes. The server loads every page \`lazy\` created before its first render (\`loadPages\`), so a new lazy page needs no other change. Client-side links use the \`data-router\` attribute.
+Routing is handled by \`src/router-setup.ts\`: \`route(url)\` creates the model \`App\` renders and the router that sets its \`location\`, and the entry files await it before mounting. Rendering is synchronous, so a page kept in a chunk of its own (\`lazy(() => import(...))\`, like \`About\`) is loaded by its route action before the model changes. The server loads every page \`lazy\` created before its first render (\`loadPages\`), so a new lazy page needs no other change. A URL no route matches leaves \`location\` null and gets a 404 response. Client-side links use the \`data-router\` attribute.
 
 ## Conventions
 
@@ -13370,7 +13380,7 @@ app.use('*all', async (req, res) => {
             html = html.replace(/<title>[\\s\\S]*?<\\/title>/, '<title>' + rendered.title + '</title>');
         }
 
-        res.status(200).set({ 'Content-Type' : 'text/html' }).send(html);
+        res.status(rendered.status ?? 200).set({ 'Content-Type' : 'text/html' }).send(html);
     } catch (error) {
         const e = /** @type {Error} */ (error);
         vite?.ssrFixStacktrace(e);
@@ -13630,6 +13640,8 @@ export interface RenderResult {
     head?: string;
     title?: string;
     bodyClassName?: string;
+    /** HTTP status of the response, 200 when left out. */
+    status?: number;
 }
 
 /**
@@ -13655,10 +13667,12 @@ export async function render(url: string): Promise<RenderResult> {
     // Hydration matches elements by uid, so every request numbers them from the start.
     Component.resetUid();
     const html = new App({ model, router }).toString();
+    // \`location\` is null for a URL no route matches.
+    const status = model.location ? 200 : 404;
     const options = { url };
     // The client hydrates with the same options.
     const script = \`<script>window.__APP_OPTIONS__=\${serializeOptions(options)}</script>\`;
-    return { html, head : script, title : getTitleForUrl(url) };
+    return { html, head : script, title : getTitleForUrl(url), status };
 }
 ",
   "src/lib/cn.js": "/**
@@ -14422,7 +14436,7 @@ npm run preview  # preview production build
 \`App\` (\`src/App.js\`) is the root component, written as a \`Component\` subclass: it owns \`this.state\` (a Rasti \`Model\`) and passes values and callbacks down as props. Mutating the state re-renders it.
 Presentational components live in \`src/components/\` and are written with \`Component.create\`.
 \`src/entry-server.js\` renders \`App\` to HTML for each request and \`src/entry-client.js\` hydrates it in the browser; \`app.js\` is the Express server that joins them.
-Routing is handled by \`src/router-setup.js\`: \`route(url)\` creates the model \`App\` renders and the router that sets its \`location\`, and the entry files await it before mounting. Rendering is synchronous, so a page kept in a chunk of its own (\`lazy(() => import(...))\`, like \`About\`) is loaded by its route action before the model changes. The server loads every page \`lazy\` created before its first render (\`loadPages\`), so a new lazy page needs no other change. Client-side links use the \`data-router\` attribute.
+Routing is handled by \`src/router-setup.js\`: \`route(url)\` creates the model \`App\` renders and the router that sets its \`location\`, and the entry files await it before mounting. Rendering is synchronous, so a page kept in a chunk of its own (\`lazy(() => import(...))\`, like \`About\`) is loaded by its route action before the model changes. The server loads every page \`lazy\` created before its first render (\`loadPages\`), so a new lazy page needs no other change. A URL no route matches leaves \`location\` null and gets a 404 response. Client-side links use the \`data-router\` attribute.
 
 ## Conventions
 
@@ -14500,7 +14514,7 @@ app.use('*all', async (req, res) => {
             html = html.replace(/<title>[\\s\\S]*?<\\/title>/, '<title>' + rendered.title + '</title>');
         }
 
-        res.status(200).set({ 'Content-Type' : 'text/html' }).send(html);
+        res.status(rendered.status ?? 200).set({ 'Content-Type' : 'text/html' }).send(html);
     } catch (error) {
         const e = /** @type {Error} */ (error);
         vite?.ssrFixStacktrace(e);
@@ -14747,7 +14761,7 @@ function serializeOptions(options) {
  * Server-side render function.
  * Returns the pieces \`app.js\` injects into the \`index.html\` template.
  * @param {string} url - Request URL
- * @returns {Promise<{ html: string, head?: string, title?: string, bodyClassName?: string }>}
+ * @returns {Promise<{ html: string, head?: string, title?: string, bodyClassName?: string, status?: number }>}
  */
 export async function render(url) {
     // Rendering is synchronous, so it waits for routing to set the page.
@@ -14755,10 +14769,12 @@ export async function render(url) {
     // Hydration matches elements by uid, so every request numbers them from the start.
     Component.resetUid();
     const html = new App({ model, router }).toString();
+    // \`location\` is null for a URL no route matches.
+    const status = model.location ? 200 : 404;
     const options = { url };
     // The client hydrates with the same options.
     const script = \`<script>window.__APP_OPTIONS__=\${serializeOptions(options)}</script>\`;
-    return { html, head : script, title : getTitleForUrl(url) };
+    return { html, head : script, title : getTitleForUrl(url), status };
 }
 ",
   "src/lib/cn.js": "/**
@@ -15593,7 +15609,7 @@ app.use('*all', async (req, res) => {
             html = html.replace(/<title>[\\s\\S]*?<\\/title>/, '<title>' + rendered.title + '</title>');
         }
 
-        res.status(200).set({ 'Content-Type' : 'text/html' }).send(html);
+        res.status(rendered.status ?? 200).set({ 'Content-Type' : 'text/html' }).send(html);
     } catch (error) {
         const e = /** @type {Error} */ (error);
         vite?.ssrFixStacktrace(e);
@@ -15823,6 +15839,8 @@ export interface RenderResult {
     head?: string;
     title?: string;
     bodyClassName?: string;
+    /** HTTP status of the response, 200 when left out. */
+    status?: number;
 }
 
 /**
@@ -16069,7 +16087,7 @@ app.use('*all', async (req, res) => {
             html = html.replace(/<title>[\\s\\S]*?<\\/title>/, '<title>' + rendered.title + '</title>');
         }
 
-        res.status(200).set({ 'Content-Type' : 'text/html' }).send(html);
+        res.status(rendered.status ?? 200).set({ 'Content-Type' : 'text/html' }).send(html);
     } catch (error) {
         const e = /** @type {Error} */ (error);
         vite?.ssrFixStacktrace(e);
@@ -16282,7 +16300,7 @@ import App from './App.js';
  * Server-side render function.
  * Returns the pieces \`app.js\` injects into the \`index.html\` template.
  * @param {string} _url - Request URL
- * @returns {{ html: string, head?: string, title?: string, bodyClassName?: string }}
+ * @returns {{ html: string, head?: string, title?: string, bodyClassName?: string, status?: number }}
  */
 export function render(_url) {
     // Hydration matches elements by uid, so every request numbers them from the start.
@@ -16427,7 +16445,7 @@ npm run typecheck  # type-check with tsc (also run by build)
 \`App\` (\`src/App.ts\`) is the root component, written as a \`Component\` subclass: it owns \`this.state\` (a Rasti \`Model\`) and passes values and callbacks down as props. Mutating the state re-renders it.
 Presentational components live in \`src/components/\` and are also \`Component\` subclasses, the form that types best: \`Component<Props, State>\` types \`this.props\` and \`this.state\`.
 \`src/entry-server.ts\` renders \`App\` to HTML for each request and \`src/entry-client.ts\` hydrates it in the browser; \`app.js\` is the Express server that joins them.
-Routing is handled by \`src/router-setup.ts\`: \`route(url)\` creates the model \`App\` renders and the router that sets its \`location\`, and the entry files await it before mounting. Rendering is synchronous, so a page kept in a chunk of its own (\`lazy(() => import(...))\`, like \`About\`) is loaded by its route action before the model changes. The server loads every page \`lazy\` created before its first render (\`loadPages\`), so a new lazy page needs no other change. Client-side links use the \`data-router\` attribute.
+Routing is handled by \`src/router-setup.ts\`: \`route(url)\` creates the model \`App\` renders and the router that sets its \`location\`, and the entry files await it before mounting. Rendering is synchronous, so a page kept in a chunk of its own (\`lazy(() => import(...))\`, like \`About\`) is loaded by its route action before the model changes. The server loads every page \`lazy\` created before its first render (\`loadPages\`), so a new lazy page needs no other change. A URL no route matches leaves \`location\` null and gets a 404 response. Client-side links use the \`data-router\` attribute.
 
 ## Conventions
 
@@ -16508,7 +16526,7 @@ app.use('*all', async (req, res) => {
             html = html.replace(/<title>[\\s\\S]*?<\\/title>/, '<title>' + rendered.title + '</title>');
         }
 
-        res.status(200).set({ 'Content-Type' : 'text/html' }).send(html);
+        res.status(rendered.status ?? 200).set({ 'Content-Type' : 'text/html' }).send(html);
     } catch (error) {
         const e = /** @type {Error} */ (error);
         vite?.ssrFixStacktrace(e);
@@ -16798,6 +16816,8 @@ export interface RenderResult {
     head?: string;
     title?: string;
     bodyClassName?: string;
+    /** HTTP status of the response, 200 when left out. */
+    status?: number;
 }
 
 /**
@@ -16823,10 +16843,12 @@ export async function render(url: string): Promise<RenderResult> {
     // Hydration matches elements by uid, so every request numbers them from the start.
     Component.resetUid();
     const html = new App({ model, router }).toString();
+    // \`location\` is null for a URL no route matches.
+    const status = model.location ? 200 : 404;
     const options = { url };
     // The client hydrates with the same options.
     const script = \`<script>window.__APP_OPTIONS__=\${serializeOptions(options)}</script>\`;
-    return { html, head : script, title : getTitleForUrl(url) };
+    return { html, head : script, title : getTitleForUrl(url), status };
 }
 ",
   "src/lib/cn.js": "/**
@@ -17448,7 +17470,7 @@ npm run preview  # preview production build
 \`App\` (\`src/App.js\`) is the root component, written as a \`Component\` subclass: it owns \`this.state\` (a Rasti \`Model\`) and passes values and callbacks down as props. Mutating the state re-renders it.
 Presentational components live in \`src/components/\` and are written with \`Component.create\`.
 \`src/entry-server.js\` renders \`App\` to HTML for each request and \`src/entry-client.js\` hydrates it in the browser; \`app.js\` is the Express server that joins them.
-Routing is handled by \`src/router-setup.js\`: \`route(url)\` creates the model \`App\` renders and the router that sets its \`location\`, and the entry files await it before mounting. Rendering is synchronous, so a page kept in a chunk of its own (\`lazy(() => import(...))\`, like \`About\`) is loaded by its route action before the model changes. The server loads every page \`lazy\` created before its first render (\`loadPages\`), so a new lazy page needs no other change. Client-side links use the \`data-router\` attribute.
+Routing is handled by \`src/router-setup.js\`: \`route(url)\` creates the model \`App\` renders and the router that sets its \`location\`, and the entry files await it before mounting. Rendering is synchronous, so a page kept in a chunk of its own (\`lazy(() => import(...))\`, like \`About\`) is loaded by its route action before the model changes. The server loads every page \`lazy\` created before its first render (\`loadPages\`), so a new lazy page needs no other change. A URL no route matches leaves \`location\` null and gets a 404 response. Client-side links use the \`data-router\` attribute.
 
 ## Conventions
 
@@ -17526,7 +17548,7 @@ app.use('*all', async (req, res) => {
             html = html.replace(/<title>[\\s\\S]*?<\\/title>/, '<title>' + rendered.title + '</title>');
         }
 
-        res.status(200).set({ 'Content-Type' : 'text/html' }).send(html);
+        res.status(rendered.status ?? 200).set({ 'Content-Type' : 'text/html' }).send(html);
     } catch (error) {
         const e = /** @type {Error} */ (error);
         vite?.ssrFixStacktrace(e);
@@ -17803,7 +17825,7 @@ function serializeOptions(options) {
  * Server-side render function.
  * Returns the pieces \`app.js\` injects into the \`index.html\` template.
  * @param {string} url - Request URL
- * @returns {Promise<{ html: string, head?: string, title?: string, bodyClassName?: string }>}
+ * @returns {Promise<{ html: string, head?: string, title?: string, bodyClassName?: string, status?: number }>}
  */
 export async function render(url) {
     // Rendering is synchronous, so it waits for routing to set the page.
@@ -17811,10 +17833,12 @@ export async function render(url) {
     // Hydration matches elements by uid, so every request numbers them from the start.
     Component.resetUid();
     const html = new App({ model, router }).toString();
+    // \`location\` is null for a URL no route matches.
+    const status = model.location ? 200 : 404;
     const options = { url };
     // The client hydrates with the same options.
     const script = \`<script>window.__APP_OPTIONS__=\${serializeOptions(options)}</script>\`;
-    return { html, head : script, title : getTitleForUrl(url) };
+    return { html, head : script, title : getTitleForUrl(url), status };
 }
 ",
   "src/lib/cn.js": "/**
@@ -18517,7 +18541,7 @@ app.use('*all', async (req, res) => {
             html = html.replace(/<title>[\\s\\S]*?<\\/title>/, '<title>' + rendered.title + '</title>');
         }
 
-        res.status(200).set({ 'Content-Type' : 'text/html' }).send(html);
+        res.status(rendered.status ?? 200).set({ 'Content-Type' : 'text/html' }).send(html);
     } catch (error) {
         const e = /** @type {Error} */ (error);
         vite?.ssrFixStacktrace(e);
@@ -19086,6 +19110,8 @@ export interface RenderResult {
     head?: string;
     title?: string;
     bodyClassName?: string;
+    /** HTTP status of the response, 200 when left out. */
+    status?: number;
 }
 
 /**
@@ -19391,7 +19417,7 @@ app.use('*all', async (req, res) => {
             html = html.replace(/<title>[\\s\\S]*?<\\/title>/, '<title>' + rendered.title + '</title>');
         }
 
-        res.status(200).set({ 'Content-Type' : 'text/html' }).send(html);
+        res.status(rendered.status ?? 200).set({ 'Content-Type' : 'text/html' }).send(html);
     } catch (error) {
         const e = /** @type {Error} */ (error);
         vite?.ssrFixStacktrace(e);
@@ -19943,7 +19969,7 @@ import { StyleSheet } from 'cssfun';
  * Server-side render function.
  * Returns the pieces \`app.js\` injects into the \`index.html\` template.
  * @param {string} _url - Request URL
- * @returns {{ html: string, head?: string, title?: string, bodyClassName?: string }}
+ * @returns {{ html: string, head?: string, title?: string, bodyClassName?: string, status?: number }}
  */
 export function render(_url) {
     // Hydration matches elements by uid, so every request numbers them from the start.
@@ -20145,7 +20171,7 @@ npm run preview:static  # serve pre-rendered files locally
 Presentational components live in \`src/components/\` and are also \`Component\` subclasses, the form that types best: \`Component<Props, State>\` types \`this.props\` and \`this.state\`.
 \`src/entry-server.ts\` renders \`App\` to HTML for each request and \`src/entry-client.ts\` hydrates it in the browser; \`app.js\` is the Express server that joins them.
 Theming uses \`src/theme.js\` (light/dark via \`data-color-scheme\` on \`<html>\`; CSS variables prefixed \`--fun-*\`).
-Routing is handled by \`src/router-setup.ts\`: \`route(url)\` creates the model \`App\` renders and the router that sets its \`location\`, and the entry files await it before mounting. Rendering is synchronous, so a page kept in a chunk of its own (\`lazy(() => import(...))\`, like \`About\`) is loaded by its route action before the model changes. The server loads every page \`lazy\` created before its first render (\`loadPages\`), so a new lazy page needs no other change. Client-side links use the \`data-router\` attribute.
+Routing is handled by \`src/router-setup.ts\`: \`route(url)\` creates the model \`App\` renders and the router that sets its \`location\`, and the entry files await it before mounting. Rendering is synchronous, so a page kept in a chunk of its own (\`lazy(() => import(...))\`, like \`About\`) is loaded by its route action before the model changes. The server loads every page \`lazy\` created before its first render (\`loadPages\`), so a new lazy page needs no other change. A URL no route matches leaves \`location\` null and gets a 404 response. Client-side links use the \`data-router\` attribute.
 Routes to pre-render are listed in \`static.config.js\`.
 
 ## Conventions
@@ -20229,7 +20255,7 @@ app.use('*all', async (req, res) => {
             html = html.replace(/<title>[\\s\\S]*?<\\/title>/, '<title>' + rendered.title + '</title>');
         }
 
-        res.status(200).set({ 'Content-Type' : 'text/html' }).send(html);
+        res.status(rendered.status ?? 200).set({ 'Content-Type' : 'text/html' }).send(html);
     } catch (error) {
         const e = /** @type {Error} */ (error);
         vite?.ssrFixStacktrace(e);
@@ -20887,6 +20913,8 @@ export interface RenderResult {
     head?: string;
     title?: string;
     bodyClassName?: string;
+    /** HTTP status of the response, 200 when left out. */
+    status?: number;
 }
 
 /**
@@ -20912,11 +20940,13 @@ export async function render(url: string): Promise<RenderResult> {
     // Hydration matches elements by uid, so every request numbers them from the start.
     Component.resetUid();
     const html = new App({ model, router }).toString();
+    // \`location\` is null for a URL no route matches.
+    const status = model.location ? 200 : 404;
     const options = { url };
     // The client hydrates with the same options.
     const script = \`<script>window.__APP_OPTIONS__=\${serializeOptions(options)}</script>\`;
     // <style> tags for every style sheet the app modules registered on import, theme and every page included.
-    return { html, head : StyleSheet.toString() + script, title : getTitleForUrl(url), bodyClassName : theme.classes.root };
+    return { html, head : StyleSheet.toString() + script, title : getTitleForUrl(url), bodyClassName : theme.classes.root, status };
 }
 ",
   "src/lib/cn.js": "/**
@@ -21594,7 +21624,7 @@ npm run preview:static  # serve pre-rendered files locally
 Presentational components live in \`src/components/\` and are written with \`Component.create\`.
 \`src/entry-server.js\` renders \`App\` to HTML for each request and \`src/entry-client.js\` hydrates it in the browser; \`app.js\` is the Express server that joins them.
 Theming uses \`src/theme.js\` (light/dark via \`data-color-scheme\` on \`<html>\`; CSS variables prefixed \`--fun-*\`).
-Routing is handled by \`src/router-setup.js\`: \`route(url)\` creates the model \`App\` renders and the router that sets its \`location\`, and the entry files await it before mounting. Rendering is synchronous, so a page kept in a chunk of its own (\`lazy(() => import(...))\`, like \`About\`) is loaded by its route action before the model changes. The server loads every page \`lazy\` created before its first render (\`loadPages\`), so a new lazy page needs no other change. Client-side links use the \`data-router\` attribute.
+Routing is handled by \`src/router-setup.js\`: \`route(url)\` creates the model \`App\` renders and the router that sets its \`location\`, and the entry files await it before mounting. Rendering is synchronous, so a page kept in a chunk of its own (\`lazy(() => import(...))\`, like \`About\`) is loaded by its route action before the model changes. The server loads every page \`lazy\` created before its first render (\`loadPages\`), so a new lazy page needs no other change. A URL no route matches leaves \`location\` null and gets a 404 response. Client-side links use the \`data-router\` attribute.
 Routes to pre-render are listed in \`static.config.js\`.
 
 ## Conventions
@@ -21675,7 +21705,7 @@ app.use('*all', async (req, res) => {
             html = html.replace(/<title>[\\s\\S]*?<\\/title>/, '<title>' + rendered.title + '</title>');
         }
 
-        res.status(200).set({ 'Content-Type' : 'text/html' }).send(html);
+        res.status(rendered.status ?? 200).set({ 'Content-Type' : 'text/html' }).send(html);
     } catch (error) {
         const e = /** @type {Error} */ (error);
         vite?.ssrFixStacktrace(e);
@@ -22320,7 +22350,7 @@ function serializeOptions(options) {
  * Server-side render function.
  * Returns the pieces \`app.js\` injects into the \`index.html\` template.
  * @param {string} url - Request URL
- * @returns {Promise<{ html: string, head?: string, title?: string, bodyClassName?: string }>}
+ * @returns {Promise<{ html: string, head?: string, title?: string, bodyClassName?: string, status?: number }>}
  */
 export async function render(url) {
     // Rendering is synchronous, so it waits for routing to set the page.
@@ -22328,11 +22358,13 @@ export async function render(url) {
     // Hydration matches elements by uid, so every request numbers them from the start.
     Component.resetUid();
     const html = new App({ model, router }).toString();
+    // \`location\` is null for a URL no route matches.
+    const status = model.location ? 200 : 404;
     const options = { url };
     // The client hydrates with the same options.
     const script = \`<script>window.__APP_OPTIONS__=\${serializeOptions(options)}</script>\`;
     // <style> tags for every style sheet the app modules registered on import, theme and every page included.
-    return { html, head : StyleSheet.toString() + script, title : getTitleForUrl(url), bodyClassName : theme.classes.root };
+    return { html, head : StyleSheet.toString() + script, title : getTitleForUrl(url), bodyClassName : theme.classes.root, status };
 }
 ",
   "src/lib/cn.js": "/**
@@ -23076,7 +23108,7 @@ app.use('*all', async (req, res) => {
             html = html.replace(/<title>[\\s\\S]*?<\\/title>/, '<title>' + rendered.title + '</title>');
         }
 
-        res.status(200).set({ 'Content-Type' : 'text/html' }).send(html);
+        res.status(rendered.status ?? 200).set({ 'Content-Type' : 'text/html' }).send(html);
     } catch (error) {
         const e = /** @type {Error} */ (error);
         vite?.ssrFixStacktrace(e);
@@ -23468,6 +23500,8 @@ export interface RenderResult {
     head?: string;
     title?: string;
     bodyClassName?: string;
+    /** HTTP status of the response, 200 when left out. */
+    status?: number;
 }
 
 /**
@@ -23875,7 +23909,7 @@ app.use('*all', async (req, res) => {
             html = html.replace(/<title>[\\s\\S]*?<\\/title>/, '<title>' + rendered.title + '</title>');
         }
 
-        res.status(200).set({ 'Content-Type' : 'text/html' }).send(html);
+        res.status(rendered.status ?? 200).set({ 'Content-Type' : 'text/html' }).send(html);
     } catch (error) {
         const e = /** @type {Error} */ (error);
         vite?.ssrFixStacktrace(e);
@@ -24250,7 +24284,7 @@ import App from './App.js';
  * Server-side render function.
  * Returns the pieces \`app.js\` injects into the \`index.html\` template.
  * @param {string} _url - Request URL
- * @returns {{ html: string, head?: string, title?: string, bodyClassName?: string }}
+ * @returns {{ html: string, head?: string, title?: string, bodyClassName?: string, status?: number }}
  */
 export function render(_url) {
     // Hydration matches elements by uid, so every request numbers them from the start.
@@ -24555,7 +24589,7 @@ npm run preview:static  # serve pre-rendered files locally
 \`App\` (\`src/App.ts\`) is the root component, written as a \`Component\` subclass: it owns \`this.state\` (a Rasti \`Model\`) and passes values and callbacks down as props. Mutating the state re-renders it.
 Presentational components live in \`src/components/\` and are also \`Component\` subclasses, the form that types best: \`Component<Props, State>\` types \`this.props\` and \`this.state\`.
 \`src/entry-server.ts\` renders \`App\` to HTML for each request and \`src/entry-client.ts\` hydrates it in the browser; \`app.js\` is the Express server that joins them.
-Routing is handled by \`src/router-setup.ts\`: \`route(url)\` creates the model \`App\` renders and the router that sets its \`location\`, and the entry files await it before mounting. Rendering is synchronous, so a page kept in a chunk of its own (\`lazy(() => import(...))\`, like \`About\`) is loaded by its route action before the model changes. The server loads every page \`lazy\` created before its first render (\`loadPages\`), so a new lazy page needs no other change. Client-side links use the \`data-router\` attribute.
+Routing is handled by \`src/router-setup.ts\`: \`route(url)\` creates the model \`App\` renders and the router that sets its \`location\`, and the entry files await it before mounting. Rendering is synchronous, so a page kept in a chunk of its own (\`lazy(() => import(...))\`, like \`About\`) is loaded by its route action before the model changes. The server loads every page \`lazy\` created before its first render (\`loadPages\`), so a new lazy page needs no other change. A URL no route matches leaves \`location\` null and gets a 404 response. Client-side links use the \`data-router\` attribute.
 Routes to pre-render are listed in \`static.config.js\`.
 
 ## Conventions
@@ -24637,7 +24671,7 @@ app.use('*all', async (req, res) => {
             html = html.replace(/<title>[\\s\\S]*?<\\/title>/, '<title>' + rendered.title + '</title>');
         }
 
-        res.status(200).set({ 'Content-Type' : 'text/html' }).send(html);
+        res.status(rendered.status ?? 200).set({ 'Content-Type' : 'text/html' }).send(html);
     } catch (error) {
         const e = /** @type {Error} */ (error);
         vite?.ssrFixStacktrace(e);
@@ -25091,6 +25125,8 @@ export interface RenderResult {
     head?: string;
     title?: string;
     bodyClassName?: string;
+    /** HTTP status of the response, 200 when left out. */
+    status?: number;
 }
 
 /**
@@ -25116,10 +25152,12 @@ export async function render(url: string): Promise<RenderResult> {
     // Hydration matches elements by uid, so every request numbers them from the start.
     Component.resetUid();
     const html = new App({ model, router }).toString();
+    // \`location\` is null for a URL no route matches.
+    const status = model.location ? 200 : 404;
     const options = { url };
     // The client hydrates with the same options.
     const script = \`<script>window.__APP_OPTIONS__=\${serializeOptions(options)}</script>\`;
-    return { html, head : script, title : getTitleForUrl(url) };
+    return { html, head : script, title : getTitleForUrl(url), status };
 }
 ",
   "src/lib/cn.js": "/**
@@ -25902,7 +25940,7 @@ npm run preview:static  # serve pre-rendered files locally
 \`App\` (\`src/App.js\`) is the root component, written as a \`Component\` subclass: it owns \`this.state\` (a Rasti \`Model\`) and passes values and callbacks down as props. Mutating the state re-renders it.
 Presentational components live in \`src/components/\` and are written with \`Component.create\`.
 \`src/entry-server.js\` renders \`App\` to HTML for each request and \`src/entry-client.js\` hydrates it in the browser; \`app.js\` is the Express server that joins them.
-Routing is handled by \`src/router-setup.js\`: \`route(url)\` creates the model \`App\` renders and the router that sets its \`location\`, and the entry files await it before mounting. Rendering is synchronous, so a page kept in a chunk of its own (\`lazy(() => import(...))\`, like \`About\`) is loaded by its route action before the model changes. The server loads every page \`lazy\` created before its first render (\`loadPages\`), so a new lazy page needs no other change. Client-side links use the \`data-router\` attribute.
+Routing is handled by \`src/router-setup.js\`: \`route(url)\` creates the model \`App\` renders and the router that sets its \`location\`, and the entry files await it before mounting. Rendering is synchronous, so a page kept in a chunk of its own (\`lazy(() => import(...))\`, like \`About\`) is loaded by its route action before the model changes. The server loads every page \`lazy\` created before its first render (\`loadPages\`), so a new lazy page needs no other change. A URL no route matches leaves \`location\` null and gets a 404 response. Client-side links use the \`data-router\` attribute.
 Routes to pre-render are listed in \`static.config.js\`.
 
 ## Conventions
@@ -25981,7 +26019,7 @@ app.use('*all', async (req, res) => {
             html = html.replace(/<title>[\\s\\S]*?<\\/title>/, '<title>' + rendered.title + '</title>');
         }
 
-        res.status(200).set({ 'Content-Type' : 'text/html' }).send(html);
+        res.status(rendered.status ?? 200).set({ 'Content-Type' : 'text/html' }).send(html);
     } catch (error) {
         const e = /** @type {Error} */ (error);
         vite?.ssrFixStacktrace(e);
@@ -26422,7 +26460,7 @@ function serializeOptions(options) {
  * Server-side render function.
  * Returns the pieces \`app.js\` injects into the \`index.html\` template.
  * @param {string} url - Request URL
- * @returns {Promise<{ html: string, head?: string, title?: string, bodyClassName?: string }>}
+ * @returns {Promise<{ html: string, head?: string, title?: string, bodyClassName?: string, status?: number }>}
  */
 export async function render(url) {
     // Rendering is synchronous, so it waits for routing to set the page.
@@ -26430,10 +26468,12 @@ export async function render(url) {
     // Hydration matches elements by uid, so every request numbers them from the start.
     Component.resetUid();
     const html = new App({ model, router }).toString();
+    // \`location\` is null for a URL no route matches.
+    const status = model.location ? 200 : 404;
     const options = { url };
     // The client hydrates with the same options.
     const script = \`<script>window.__APP_OPTIONS__=\${serializeOptions(options)}</script>\`;
-    return { html, head : script, title : getTitleForUrl(url) };
+    return { html, head : script, title : getTitleForUrl(url), status };
 }
 ",
   "src/lib/cn.js": "/**
@@ -27288,7 +27328,7 @@ app.use('*all', async (req, res) => {
             html = html.replace(/<title>[\\s\\S]*?<\\/title>/, '<title>' + rendered.title + '</title>');
         }
 
-        res.status(200).set({ 'Content-Type' : 'text/html' }).send(html);
+        res.status(rendered.status ?? 200).set({ 'Content-Type' : 'text/html' }).send(html);
     } catch (error) {
         const e = /** @type {Error} */ (error);
         vite?.ssrFixStacktrace(e);
@@ -27712,6 +27752,8 @@ export interface RenderResult {
     head?: string;
     title?: string;
     bodyClassName?: string;
+    /** HTTP status of the response, 200 when left out. */
+    status?: number;
 }
 
 /**
@@ -27977,7 +28019,7 @@ app.use('*all', async (req, res) => {
             html = html.replace(/<title>[\\s\\S]*?<\\/title>/, '<title>' + rendered.title + '</title>');
         }
 
-        res.status(200).set({ 'Content-Type' : 'text/html' }).send(html);
+        res.status(rendered.status ?? 200).set({ 'Content-Type' : 'text/html' }).send(html);
     } catch (error) {
         const e = /** @type {Error} */ (error);
         vite?.ssrFixStacktrace(e);
@@ -28384,7 +28426,7 @@ import App from './App.js';
  * Server-side render function.
  * Returns the pieces \`app.js\` injects into the \`index.html\` template.
  * @param {string} _url - Request URL
- * @returns {{ html: string, head?: string, title?: string, bodyClassName?: string }}
+ * @returns {{ html: string, head?: string, title?: string, bodyClassName?: string, status?: number }}
  */
 export function render(_url) {
     // Hydration matches elements by uid, so every request numbers them from the start.
@@ -28547,7 +28589,7 @@ npm run preview:static  # serve pre-rendered files locally
 \`App\` (\`src/App.ts\`) is the root component, written as a \`Component\` subclass: it owns \`this.state\` (a Rasti \`Model\`) and passes values and callbacks down as props. Mutating the state re-renders it.
 Presentational components live in \`src/components/\` and are also \`Component\` subclasses, the form that types best: \`Component<Props, State>\` types \`this.props\` and \`this.state\`.
 \`src/entry-server.ts\` renders \`App\` to HTML for each request and \`src/entry-client.ts\` hydrates it in the browser; \`app.js\` is the Express server that joins them.
-Routing is handled by \`src/router-setup.ts\`: \`route(url)\` creates the model \`App\` renders and the router that sets its \`location\`, and the entry files await it before mounting. Rendering is synchronous, so a page kept in a chunk of its own (\`lazy(() => import(...))\`, like \`About\`) is loaded by its route action before the model changes. The server loads every page \`lazy\` created before its first render (\`loadPages\`), so a new lazy page needs no other change. Client-side links use the \`data-router\` attribute.
+Routing is handled by \`src/router-setup.ts\`: \`route(url)\` creates the model \`App\` renders and the router that sets its \`location\`, and the entry files await it before mounting. Rendering is synchronous, so a page kept in a chunk of its own (\`lazy(() => import(...))\`, like \`About\`) is loaded by its route action before the model changes. The server loads every page \`lazy\` created before its first render (\`loadPages\`), so a new lazy page needs no other change. A URL no route matches leaves \`location\` null and gets a 404 response. Client-side links use the \`data-router\` attribute.
 Routes to pre-render are listed in \`static.config.js\`.
 
 ## Conventions
@@ -28629,7 +28671,7 @@ app.use('*all', async (req, res) => {
             html = html.replace(/<title>[\\s\\S]*?<\\/title>/, '<title>' + rendered.title + '</title>');
         }
 
-        res.status(200).set({ 'Content-Type' : 'text/html' }).send(html);
+        res.status(rendered.status ?? 200).set({ 'Content-Type' : 'text/html' }).send(html);
     } catch (error) {
         const e = /** @type {Error} */ (error);
         vite?.ssrFixStacktrace(e);
@@ -29113,6 +29155,8 @@ export interface RenderResult {
     head?: string;
     title?: string;
     bodyClassName?: string;
+    /** HTTP status of the response, 200 when left out. */
+    status?: number;
 }
 
 /**
@@ -29138,10 +29182,12 @@ export async function render(url: string): Promise<RenderResult> {
     // Hydration matches elements by uid, so every request numbers them from the start.
     Component.resetUid();
     const html = new App({ model, router }).toString();
+    // \`location\` is null for a URL no route matches.
+    const status = model.location ? 200 : 404;
     const options = { url };
     // The client hydrates with the same options.
     const script = \`<script>window.__APP_OPTIONS__=\${serializeOptions(options)}</script>\`;
-    return { html, head : script, title : getTitleForUrl(url) };
+    return { html, head : script, title : getTitleForUrl(url), status };
 }
 ",
   "src/lib/cn.js": "/**
@@ -29782,7 +29828,7 @@ npm run preview:static  # serve pre-rendered files locally
 \`App\` (\`src/App.js\`) is the root component, written as a \`Component\` subclass: it owns \`this.state\` (a Rasti \`Model\`) and passes values and callbacks down as props. Mutating the state re-renders it.
 Presentational components live in \`src/components/\` and are written with \`Component.create\`.
 \`src/entry-server.js\` renders \`App\` to HTML for each request and \`src/entry-client.js\` hydrates it in the browser; \`app.js\` is the Express server that joins them.
-Routing is handled by \`src/router-setup.js\`: \`route(url)\` creates the model \`App\` renders and the router that sets its \`location\`, and the entry files await it before mounting. Rendering is synchronous, so a page kept in a chunk of its own (\`lazy(() => import(...))\`, like \`About\`) is loaded by its route action before the model changes. The server loads every page \`lazy\` created before its first render (\`loadPages\`), so a new lazy page needs no other change. Client-side links use the \`data-router\` attribute.
+Routing is handled by \`src/router-setup.js\`: \`route(url)\` creates the model \`App\` renders and the router that sets its \`location\`, and the entry files await it before mounting. Rendering is synchronous, so a page kept in a chunk of its own (\`lazy(() => import(...))\`, like \`About\`) is loaded by its route action before the model changes. The server loads every page \`lazy\` created before its first render (\`loadPages\`), so a new lazy page needs no other change. A URL no route matches leaves \`location\` null and gets a 404 response. Client-side links use the \`data-router\` attribute.
 Routes to pre-render are listed in \`static.config.js\`.
 
 ## Conventions
@@ -29861,7 +29907,7 @@ app.use('*all', async (req, res) => {
             html = html.replace(/<title>[\\s\\S]*?<\\/title>/, '<title>' + rendered.title + '</title>');
         }
 
-        res.status(200).set({ 'Content-Type' : 'text/html' }).send(html);
+        res.status(rendered.status ?? 200).set({ 'Content-Type' : 'text/html' }).send(html);
     } catch (error) {
         const e = /** @type {Error} */ (error);
         vite?.ssrFixStacktrace(e);
@@ -30332,7 +30378,7 @@ function serializeOptions(options) {
  * Server-side render function.
  * Returns the pieces \`app.js\` injects into the \`index.html\` template.
  * @param {string} url - Request URL
- * @returns {Promise<{ html: string, head?: string, title?: string, bodyClassName?: string }>}
+ * @returns {Promise<{ html: string, head?: string, title?: string, bodyClassName?: string, status?: number }>}
  */
 export async function render(url) {
     // Rendering is synchronous, so it waits for routing to set the page.
@@ -30340,10 +30386,12 @@ export async function render(url) {
     // Hydration matches elements by uid, so every request numbers them from the start.
     Component.resetUid();
     const html = new App({ model, router }).toString();
+    // \`location\` is null for a URL no route matches.
+    const status = model.location ? 200 : 404;
     const options = { url };
     // The client hydrates with the same options.
     const script = \`<script>window.__APP_OPTIONS__=\${serializeOptions(options)}</script>\`;
-    return { html, head : script, title : getTitleForUrl(url) };
+    return { html, head : script, title : getTitleForUrl(url), status };
 }
 ",
   "src/lib/cn.js": "/**
