@@ -38,7 +38,7 @@ node bin/rasti-icons.js \
   --output ./icons
 ```
 
-`--source` must be a GitHub API directory listing URL that returns a JSON array of file objects with `download_url`. `--license` is optional. Custom source output defaults to `./icons`.
+`--source` must be a GitHub contents API URL of the directory (`https://api.github.com/repos/<owner>/<repo>/contents/<path>`), with an optional `?ref=<branch|tag|sha>` (default `HEAD`). The directory is listed with the Git Trees API, so sets past the contents API's 1000-entry limit come complete, and the SVG files are downloaded from `raw.githubusercontent.com`. `--license` is optional. Custom source output defaults to `./icons`.
 
 ## Generated components
 

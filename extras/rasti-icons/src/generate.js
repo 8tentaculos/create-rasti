@@ -128,9 +128,41 @@ export function buildComponent(name, svgContent) {
 }
 
 /**
+ * List the SVG files of a GitHub directory with the Git Trees API, which returns every
+ * entry of the directory (the contents API stops at 1000).
+ * @param {string} source - GitHub contents API URL of the directory, e.g.
+ * `https://api.github.com/repos/owner/repo/contents/svg`, with an optional `?ref=` (default `HEAD`)
+ * @returns {Promise<Array<{ name : string, url : string }>>} File names and raw download URLs
+ */
+export async function listSvgFiles(source) {
+    const url = new URL(source);
+    const match = url.pathname.match(/^\/repos\/([^/]+)\/([^/]+)\/contents\/(.+?)\/?$/);
+    if (url.hostname !== 'api.github.com' || !match) {
+        throw new Error(`Source must be a GitHub contents API URL (https://api.github.com/repos/owner/repo/contents/path). Got: ${source}`);
+    }
+
+    const [, owner, repo, dir] = match;
+    const ref = url.searchParams.get('ref') || 'HEAD';
+
+    const res = await fetch(`https://api.github.com/repos/${owner}/${repo}/git/trees/${encodeURIComponent(`${ref}:${dir}`)}`);
+    if (!res.ok) throw new Error(`Source fetch failed: ${res.status}`);
+    const { tree, truncated } = await res.json();
+
+    if (!Array.isArray(tree)) throw new Error(`Unexpected response from source URL: no tree for ${dir}`);
+    if (truncated) throw new Error(`The listing of ${dir} is truncated by GitHub`);
+
+    return tree
+        .filter(entry => entry.type === 'blob' && entry.path.endsWith('.svg'))
+        .map(entry => ({
+            name : entry.path,
+            url : `https://raw.githubusercontent.com/${owner}/${repo}/${ref}/${dir}/${entry.path}`
+        }));
+}
+
+/**
  * Generate Rasti icon components from a GitHub-hosted SVG directory.
  * @param {object} options
- * @param {string} options.source    - GitHub API URL for directory listing
+ * @param {string} options.source    - GitHub contents API URL of the directory (see `listSvgFiles`)
  * @param {string} [options.license] - Raw URL for license file (optional)
  * @param {string} options.output    - Absolute path to output directory
  * @returns {Promise<number>} Number of icons generated
@@ -144,23 +176,14 @@ export async function generateIcons({ source, license, output }) {
         fs.writeFileSync(path.join(output, 'LICENSE.txt'), await licRes.text());
     }
 
-    const listRes = await fetch(source);
-    if (!listRes.ok) throw new Error(`Source fetch failed: ${listRes.status}`);
-    const files = await listRes.json();
+    const files = await listSvgFiles(source);
 
-    if (!Array.isArray(files)) {
-        throw new Error(`Unexpected response from source URL. Got: ${JSON.stringify(files).slice(0, 100)}`);
-    }
-
-    let count = 0;
-    for (const item of files) {
-        if (item.type !== 'file' || !item.name.endsWith('.svg')) continue;
-        const iconName = toPascalCase(item.name);
-        const svgRes = await fetch(item.download_url);
-        if (!svgRes.ok) throw new Error(`SVG fetch failed for ${item.name}: ${svgRes.status}`);
+    for (const file of files) {
+        const iconName = toPascalCase(file.name);
+        const svgRes = await fetch(file.url);
+        if (!svgRes.ok) throw new Error(`SVG fetch failed for ${file.name}: ${svgRes.status}`);
         fs.writeFileSync(path.join(output, `${iconName}.js`), buildComponent(iconName, await svgRes.text()));
-        count++;
     }
 
-    return count;
+    return files.length;
 }
