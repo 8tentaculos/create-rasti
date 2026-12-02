@@ -177,13 +177,18 @@ export async function generateIcons({ source, license, output }) {
     }
 
     const files = await listSvgFiles(source);
+    // Names that differ only in case (akar-icons `linkedInV1-fill` / `linkedin-V1-fill`) would share
+    // a file on case-insensitive filesystems: the first one listed is kept, on every platform.
+    const written = new Set();
 
     for (const file of files) {
         const iconName = toPascalCase(file.name);
+        if (written.has(iconName.toLowerCase())) continue;
         const svgRes = await fetch(file.url);
         if (!svgRes.ok) throw new Error(`SVG fetch failed for ${file.name}: ${svgRes.status}`);
         fs.writeFileSync(path.join(output, `${iconName}.js`), buildComponent(iconName, await svgRes.text()));
+        written.add(iconName.toLowerCase());
     }
 
-    return files.length;
+    return written.size;
 }

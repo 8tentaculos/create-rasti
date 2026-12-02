@@ -1,4 +1,7 @@
-import { listSvgFiles } from '../extras/rasti-icons/src/generate.js';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { listSvgFiles, generateIcons } from '../extras/rasti-icons/src/generate.js';
 
 /**
  * Stubs `fetch` with a Git Trees API response and records the requested URLs.
@@ -50,5 +53,34 @@ describe('listSvgFiles', () => {
         stubTrees({ tree : [], truncated : true });
 
         await expect(listSvgFiles('https://api.github.com/repos/owner/repo/contents/svg')).rejects.toThrow('truncated');
+    });
+});
+
+describe('generateIcons', () => {
+    let output;
+
+    beforeEach(() => {
+        output = fs.mkdtempSync(path.join(os.tmpdir(), 'rasti-icons-'));
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+        fs.rmSync(output, { recursive : true, force : true });
+    });
+
+    it('keeps the first of the files whose component names differ only in case', async () => {
+        const tree = ['linkedInV1-fill.svg', 'linkedin-V1-fill.svg', 'star.svg'].map(name => ({ path : name, type : 'blob' }));
+        const svgUrls = [];
+        vi.stubGlobal('fetch', async (url) => {
+            if (url.includes('/git/trees/')) return { ok : true, json : async () => ({ tree, truncated : false }) };
+            svgUrls.push(url);
+            return { ok : true, text : async () => '<svg viewBox="0 0 24 24"><path d="M0 0"/></svg>' };
+        });
+
+        const count = await generateIcons({ source : 'https://api.github.com/repos/artcoholic/akar-icons/contents/src/svg', output });
+
+        expect(count).toBe(2);
+        expect(fs.readdirSync(output).sort()).toEqual(['LinkedInV1Fill.js', 'Star.js']);
+        expect(svgUrls.map(url => path.basename(url))).toEqual(['linkedInV1-fill.svg', 'star.svg']);
     });
 });
