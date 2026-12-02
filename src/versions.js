@@ -4,7 +4,7 @@
  * path-to-regexp are mirrored in package.json files, kept in sync by test/versions.test.js).
  */
 export const VERSIONS = {
-    rasti : '^5.0.0-alpha.7',
+    rasti : '^5.0.0',
     vite : '^8.3.8',
     express : '^5.3.0',
     compression : '^1.8.2',
@@ -12,7 +12,7 @@ export const VERSIONS = {
     crossEnv : '^10.1.0',
     tailwindcss : '^4.3.5',
     tailwindVite : '^4.3.5',
-    cssfun : '^0.4.0-alpha.1',
+    cssfun : '^0.4.0',
     pathToRegexp : '^9.0.0',
     typescript : '^7.0.2',
     typesNode : '^22.20.5',
