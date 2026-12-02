@@ -109,6 +109,13 @@ export async function copyTemplateDir(templateName, targetDir, context = {}, opt
 }
 
 /**
+ * Template files written under another name. npm leaves `.gitignore` out of published
+ * packages, so templates keep it as `_gitignore`.
+ * @type {Record<string, string>}
+ */
+const RENAMED_FILES = { '_gitignore' : '.gitignore' };
+
+/**
  * Recursively copy a directory, processing placeholders in text files.
  * @param {string} src - Source directory
  * @param {string} dest - Destination directory
@@ -127,7 +134,7 @@ async function copyDirRecursive(src, dest, context, sourceExt) {
         if (pair && ext !== sourceExt && names.has(entry.name.slice(0, -ext.length) + pair)) continue;
 
         const srcPath = path.join(src, entry.name);
-        const destPath = path.join(dest, entry.name);
+        const destPath = path.join(dest, RENAMED_FILES[entry.name] ?? entry.name);
 
         if (entry.isDirectory()) {
             await copyDirRecursive(srcPath, destPath, context, sourceExt);

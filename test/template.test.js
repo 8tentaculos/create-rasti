@@ -128,3 +128,13 @@ describe('copyTemplateFile — _base/components/Header.js', () => {
         expect(content).not.toContain('data-router');
     });
 });
+
+describe('templates directory', () => {
+    it('holds no file that npm leaves out of the published package', async () => {
+        const templatesDir = path.join(import.meta.dirname, '..', 'templates');
+        const files = await fs.readdir(templatesDir, { recursive : true });
+        const dropped = files.filter(file => ['.gitignore', '.npmrc'].includes(path.basename(file)));
+
+        expect(dropped).toEqual([]);
+    });
+});
