@@ -44,17 +44,15 @@ Without either flag, the generated project uses plain CSS.
 - `tsconfig.json` is strict, and Vite strips the types. `npm run typecheck` runs `tsc`, and so does `npm run build` before building.
 - The router, `cn` and icon components stay JavaScript typed with JSDoc, and so does the Express server in SSR projects. `tsc` checks them too (`checkJs`).
 
-## Extras
+## Routing
 
-### `--router`
+**`--router`** adds [micro-router](extras/micro-router/README.md), a small universal router built on [path-to-regexp](https://github.com/pillarjs/path-to-regexp): route matching, URL creation, browser history, and delegated `a[data-router]` links. It works with SPA, SSR, and Static templates.
 
-Adds a small universal router built on [path-to-regexp](https://github.com/pillarjs/path-to-regexp). It is copied into the generated project as `src/lib/router.js`, then wired through `src/router-setup.js`, example pages, and an App shell with navigation. The project routes before mounting `App`, so a route can load its page as a chunk of its own: the example `About` page is code-split, and the hydrating client waits for it before rendering. The server loads every code-split page before its first render, so each response renders the same way whatever pages earlier requests loaded (with CSSFUN, every page embeds the style sheets of all of them).
+The router is copied into the generated project as `src/lib/router.js`, then wired through `src/router-setup.js`, example pages, and an App shell with navigation. The project routes before mounting `App`, so a route can load its page as a chunk of its own: the example `About` page is code-split, and the hydrating client waits for it before rendering. The server loads every code-split page before its first render, so each response renders the same way whatever pages earlier requests loaded (with CSSFUN, every page embeds the style sheets of all of them).
 
-The router is intentionally narrow: route matching, URL creation, browser history, and delegated `a[data-router]` links. It works with SPA, SSR, and Static templates.
+## Icons
 
-### `--icons [preset[,preset...]]`
-
-Generates one Rasti component per SVG icon under `src/icons/`:
+**`--icons [preset[,preset...]]`** runs [rasti-icons](extras/rasti-icons/README.md) to generate one Rasti component per SVG icon under `src/icons/`:
 
 ```js
 import { Component } from 'rasti';
@@ -84,6 +82,16 @@ SVGs are downloaded from GitHub when the project is generated, so this option re
 ## Agents
 
 The CLI writes an `AGENTS.md` to the generated project root with project-specific context (stack, commands, architecture, conventions). It also installs the [Agent Skills](https://agentskills.io) that ship with the libraries the project uses — `rasti` always, `cssfun` with `--cssfun` — in `.agents/skills/`, linked from `.claude/skills/`. The skills come from the CLI's own copy of each package, on the same version range the project depends on, so no network is needed.
+
+## Mini projects
+
+Part of what create-rasti writes comes from small standalone packages in [`extras/`](extras). They are copied into the project as source, not installed from npm, so they are yours to read and change. Each one is a project of its own: micro-router and cn are framework-agnostic, and rasti-icons works with any Rasti project.
+
+| Package | Description | In generated projects |
+|---|---|---|
+| [micro-router](extras/micro-router/README.md) | Universal router: matching, URL building, history, delegated links, async actions | `src/lib/router.js` with `--router` |
+| [rasti-icons](extras/rasti-icons/README.md) | Generates Rasti components from GitHub-hosted SVG icon sets | `src/icons/` with `--icons` |
+| [cn](extras/cn/README.md) | Joins conditional class names into a string | `src/lib/cn.js`, always |
 
 ## Flags
 
