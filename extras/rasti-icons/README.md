@@ -2,19 +2,16 @@
 
 Generate [Rasti](https://rasti.js.org) components from GitHub-hosted SVG icon sets.
 
-This tool is used by `create-rasti --icons`, and it can also run directly when a project needs to regenerate icons or use a custom SVG source.
+- Built-in presets for popular MIT-licensed icon sets
+- Any GitHub directory of SVG files as a custom source
+- One component per icon, sized and labelled through props
+- Icons follow the text color
 
-## With create-rasti
+## Installation
 
-```bash
-npm create rasti my-app -- --icons
-npm create rasti my-app -- --icons pixelarticons
-npm create rasti my-app -- --icons heroicons-outline,heroicons-solid
-```
+rasti-icons is not published to npm. It is a Node CLI with no dependencies (Node >= 22): copy the folder and run `bin/rasti-icons.js`. The generated components only need `rasti`.
 
-The default preset is `heroicons-outline`. A single preset writes components to `src/icons/`; multiple presets write each set to `src/icons/<preset>/`.
-
-## Standalone usage
+## Usage
 
 ### Built-in presets
 
@@ -25,7 +22,13 @@ node bin/rasti-icons.js --preset feathericon --output ./src/icons
 node bin/rasti-icons.js --preset pixelarticons --output ./src/icons
 ```
 
-Available presets: `heroicons-outline`, `heroicons-solid`, `akar-icons`, `feathericon`, `pixelarticons`.
+| Preset | Source | License |
+|---|---|---|
+| `heroicons-outline` | [Heroicons](https://heroicons.com) by Tailwind Labs | MIT |
+| `heroicons-solid` | [Heroicons](https://heroicons.com) by Tailwind Labs | MIT |
+| `akar-icons` | [Akar Icons](https://akaricons.com) by Arturo Wibawa | MIT |
+| `feathericon` | [Feathericon](https://feathericon.github.io/feathericon/) by Megumi Hano | MIT |
+| `pixelarticons` | [Pixelarticons](https://pixelarticons.com) by Halfmage | MIT |
 
 When `--output` is omitted, preset output defaults to `./icons/<preset>`.
 
@@ -40,9 +43,11 @@ node bin/rasti-icons.js \
 
 `--source` must be a GitHub contents API URL of the directory (`https://api.github.com/repos/<owner>/<repo>/contents/<path>`), with an optional `?ref=<branch|tag|sha>` (default `HEAD`). The directory is listed with the Git Trees API, so sets past the contents API's 1000-entry limit come complete, and the SVG files are downloaded from `raw.githubusercontent.com`. `--license` is optional. Custom source output defaults to `./icons`.
 
+SVGs are downloaded at generation time, so this requires an internet connection.
+
 ## Generated components
 
-Each SVG file becomes a Rasti component. All props are optional:
+Each SVG file becomes a Rasti component. Filenames are converted from `kebab-case.svg` to `PascalCase.js`. All props are optional:
 
 | Prop | Description |
 |---|---|
@@ -64,11 +69,7 @@ Heart.mount({ size : 32, label : 'Favorite' }, container);
 
 Icons follow the text color: hardcoded black fills and strokes are turned into `currentColor`. The generator also drops what an inline icon doesn't need — XML prolog, comments, `title`, `desc`, namespace declarations and unreferenced ids.
 
-Icon filenames are converted from `kebab-case.svg` to `PascalCase.js`.
-
-## Licenses
-
-Each generated output directory contains a `LICENSE.txt` with the upstream icon set license when a license URL is provided.
+When a license URL is given (always, for presets), the output directory gets a `LICENSE.txt` with the upstream icon set license.
 
 ## License
 
