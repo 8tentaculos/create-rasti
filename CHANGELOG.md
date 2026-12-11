@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Generated projects depend on `rasti` `^5.0.1` and, with `--cssfun`, `cssfun` `^0.4.1`.
+- The README links micro-router and lists the extras (micro-router, rasti-icons, `cn`) as standalone projects; the micro-router and `cn` READMEs no longer refer to Rasti or create-rasti.
+
 ## [0.1.0] - 2026-12-02
 
 ### Added
