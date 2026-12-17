@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Generated projects depend on `rasti` `^5.1.0` (smaller server-rendered markup, hydration independent of uids) and, with `--cssfun`, `cssfun` `^0.4.2`.
+
 ## [0.1.1] - 2026-12-11
 
 ### Changed

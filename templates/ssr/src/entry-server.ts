@@ -47,7 +47,7 @@ export {{#if ROUTER}}async {{#endif}}function render({{#if ROUTER}}url{{#else}}_
     // Rendering is synchronous, so it waits for routing to set the page.
     const { model, router } = await route(url);
 {{#endif}}
-    // Hydration matches elements by uid, so every request numbers them from the start.
+    // Numbering uids from the start on every request keeps the markup short and deterministic.
     Component.resetUid();
 {{#if ROUTER}}
     const html = new App({ model, router }).toString();
